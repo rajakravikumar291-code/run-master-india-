@@ -20,8 +20,8 @@ canvas{display:block;width:100%;height:100%}
 .hud{position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
 .chip{background:var(--glass);border:1px solid #ffffff40;border-radius:14px;padding:8px 12px;font-weight:900;font-size:14px;backdrop-filter:blur(8px);text-shadow:0 2px 3px #0008}
 #rightHud{display:flex;gap:7px}
-#sound,#language{position:absolute;top:66px;border:1px solid #fff6;border-radius:12px;background:var(--glass);color:white;padding:8px 11px;font-weight:800}
-#sound{left:12px}#language{right:12px}
+#sound,#language,#pause{position:absolute;top:66px;border:1px solid #fff6;border-radius:12px;background:var(--glass);color:white;padding:8px 11px;font-weight:800}
+#sound{left:12px}#language{right:12px}#pause{left:50%;transform:translateX(-50%);border:1px solid #fff6;border-radius:12px;background:var(--glass);color:white;padding:8px 11px;font-weight:800}
 #overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(#06172b50,#06172be8);text-align:center}
 .panel{width:min(100%,370px);padding:24px 20px;border:1px solid #ffffff45;border-radius:26px;background:linear-gradient(145deg,#163a58ed,#08172bf2);box-shadow:0 18px 55px #0008}
 .logo{font-size:clamp(32px,8vw,48px);line-height:.98;font-weight:1000;letter-spacing:-1.5px;color:#ffda68;text-shadow:0 4px 0 #a85b19,0 8px 18px #0008}
@@ -40,7 +40,7 @@ canvas{display:block;width:100%;height:100%}
 <body><div id="stage"><div id="game">
 <canvas id="cv" width="500" height="900"></canvas>
 <div class="hud"><div class="chip" id="score">🏁 0 m</div><div id="rightHud"><div class="chip" id="coinHud">🪙 0</div><div class="chip" id="bestHud">🏆 0</div></div></div>
-<button id="sound">🔊</button><button id="language">हिंदी</button>
+<button id="sound" aria-label="Toggle sound">🔊</button><button id="pause" class="hidden">Ⅱ</button><button id="language">हिंदी</button>
 <div id="toast"></div>
 <div id="touch"><div class="pad"><button class="ctl" id="left">←</button><button class="ctl" id="right">→</button></div><div class="pad"><button class="ctl" id="jump">⬆</button><button class="ctl" id="slide">⬇</button></div></div>
 <div id="overlay"><div class="panel">
@@ -56,23 +56,25 @@ canvas{display:block;width:100%;height:100%}
 (()=>{
 const canvas=document.getElementById('cv'),ctx=canvas.getContext('2d'),overlay=document.getElementById('overlay');
 const $=id=>document.getElementById(id);
-let hi=false, sound=true, running=false, lane=1, targetLane=1, jumpY=0,jumpV=0,slideT=0;
+let hi=false, sound=true, running=false, paused=false, lane=1, targetLane=1, jumpY=0,jumpV=0,slideT=0;
 let distance=0,coins=0,best=+(localStorage.rmiBest||0),totalCoins=+(localStorage.rmiCoins||0);
 let speed=0.34,spawn=0,objects=[],particles=[],last=0,shake=0;
 const W=500,H=900;
 const tr={en:{desc:'Run through the city, dodge traffic and collect coins!',play:'PLAY NOW',again:'RUN AGAIN',hint:'Swipe ← → to switch lanes · Swipe ↑ to jump · Swipe ↓ to roll',how:'HOW TO PLAY',over:'RUN OVER!',distance:'Distance',coins:'Coins',best:'Best',sound:'SOUND: ',paused:'PAUSED',resume:'RESUME',instructions:'Switch lanes to avoid barriers and trains. Jump over low blocks, roll under overhead gates, and collect gold coins. The city gets faster the longer you run.'},hi:{desc:'शहर में दौड़ें, बाधाओं से बचें और सिक्के जमा करें!',play:'अभी खेलें',again:'फिर दौड़ें',hint:'लेन बदलें ← → · कूदें ↑ · झुककर निकलें ↓',how:'कैसे खेलें',over:'दौड़ खत्म!',distance:'दूरी',coins:'सिक्के',best:'रिकॉर्ड',sound:'आवाज़: ',paused:'रुका हुआ',resume:'जारी रखें',instructions:'बाधाओं और ट्रेनों से बचने के लिए लेन बदलें। छोटे ब्लॉक के ऊपर कूदें, ऊपर के गेट के नीचे झुककर निकलें और सोने के सिक्के जमा करें। दौड़ जितनी लंबी होगी, शहर उतना तेज होगा।'}};
 function trn(k){return tr[hi?'hi':'en'][k]}
-function updateLang(){ $('language').textContent=hi?'English':'हिंदी';$('desc').textContent=trn('desc');$('hint').textContent=trn('hint');$('how').textContent=trn('how');$('play').textContent=running?trn('resume'):trn('play');$('muteMenu').textContent=trn('sound')+(sound?'ON':'OFF');$('bestHud').textContent='🏆 '+best;$('menuBest').textContent=best;$('menuCoins').textContent=totalCoins}
+function updateLang(){ $('language').textContent=hi?'English':'हिंदी';$('desc').textContent=trn('desc');$('hint').textContent=trn('hint');$('how').textContent=trn('how');$('play').textContent=paused?trn('resume'):trn('play');$('muteMenu').textContent=trn('sound')+(sound?'ON':'OFF');$('bestHud').textContent='🏆 '+best;$('menuBest').textContent=best;$('menuCoins').textContent=totalCoins}
 $('language').onclick=()=>{hi=!hi;updateLang()};
 function beep(freq=600,dur=.07){if(!sound)return;try{let a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=freq;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.07,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+dur);o.start();o.stop(a.currentTime+dur)}catch(e){}}
 $('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'🔊':'🔇';$('muteMenu').textContent=trn('sound')+(sound?'ON':'OFF')};
 $('muteMenu').onclick=()=>{$('sound').click()};
 $('how').onclick=()=>{toast(trn('instructions'),4200)};
 function toast(s,ms=1800){$('toast').textContent=s;$('toast').style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.opacity=0,ms)}
-function start(){lane=targetLane=1;jumpY=0;jumpV=0;slideT=0;distance=0;coins=0;speed=.34;spawn=0;objects=[];particles=[];running=true;overlay.classList.add('hidden');last=performance.now();beep(760);requestAnimationFrame(loop)}
-$('play').onclick=()=>{if(running){running=false;showPause()}else start()};
+function start(){paused=false;lane=targetLane=1;jumpY=0;jumpV=0;slideT=0;distance=0;coins=0;speed=.34;spawn=0;objects=[];particles=[];running=true;paused=false;$('pause').classList.remove('hidden');overlay.classList.add('hidden');last=performance.now();beep(760);requestAnimationFrame(loop)}
+$('play').onclick=()=>{if(paused){paused=false;running=true;paused=false;$('pause').classList.remove('hidden');overlay.classList.add('hidden');last=performance.now();$('pause').classList.remove('hidden');requestAnimationFrame(loop)}else if(!running)start()};
 function showPause(){overlay.classList.remove('hidden');$('play').textContent=trn('resume');$('desc').textContent=trn('paused')}
-function end(){running=false;best=Math.max(best,Math.floor(distance));localStorage.rmiBest=best;totalCoins+=coins;localStorage.rmiCoins=totalCoins;overlay.classList.remove('hidden');$('play').textContent=trn('again');$('desc').innerHTML=trn('over')+'<br>'+trn('distance')+': '+Math.floor(distance)+' m · '+trn('coins')+': '+coins;updateLang();$('play').textContent=trn('again');beep(150,.25)}
+function togglePause(){if(!running&&!paused)return;if(running){running=false;paused=true;$('pause').classList.add('hidden');showPause()}else if(paused){paused=false;running=true;overlay.classList.add('hidden');$('pause').classList.remove('hidden');last=performance.now();requestAnimationFrame(loop)}}
+$('pause').onclick=togglePause;
+function end(){running=false;paused=false;$('pause').classList.add('hidden');best=Math.max(best,Math.floor(distance));localStorage.rmiBest=best;totalCoins+=coins;localStorage.rmiCoins=totalCoins;overlay.classList.remove('hidden');$('play').textContent=trn('again');$('desc').innerHTML=trn('over')+'<br>'+trn('distance')+': '+Math.floor(distance)+' m · '+trn('coins')+': '+coins;updateLang();$('play').textContent=trn('again');beep(150,.25)}
 function move(d){if(running)targetLane=Math.max(0,Math.min(2,targetLane+d))}
 function jump(){if(running&&jumpY<=0&&slideT<=0){jumpV=13.5;beep(520)}}
 function slide(){if(running&&jumpY<=0){slideT=34;beep(260)}}
@@ -129,7 +131,7 @@ function loop(t){if(!running)return;let dt=Math.min(34,t-last);last=t;let f=dt/1
   if(o.z>960)objects.splice(i,1)
  }
  particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.life--});particles=particles.filter(p=>p.life>0);
- drawScene(dt);$('score').textContent='🏁 '+Math.floor(distance)+' m';$('coinHud').textContent='🪙 '+coins;requestAnimationFrame(loop)}
+ drawScene(dt);ctx.save();for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/20);ctx.fillStyle='#ffe36b';ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill()}ctx.restore();$('score').textContent='🏁 '+Math.floor(distance)+' m';$('coinHud').textContent='🪙 '+coins;requestAnimationFrame(loop)}
 updateLang();drawScene(0);
 })();
 </script><script>
