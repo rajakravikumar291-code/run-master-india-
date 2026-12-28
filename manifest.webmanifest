@@ -1,18 +1,21 @@
 {
-  "id": "./",
-  "name": "Run Master India",
-  "short_name": "Run Master",
-  "description": "Run, dodge obstacles and collect coins in Run Master India.",
+  "name": "Run Master India V5 - Railway Runner",
+  "short_name": "Run Master India",
   "start_url": "./",
-  "scope": "./",
   "display": "standalone",
+  "background_color": "#10243a",
+  "theme_color": "#10243a",
   "orientation": "portrait",
-  "background_color": "#071426",
-  "theme_color": "#071426",
-  "lang": "hi",
-  "categories": ["games", "entertainment"],
   "icons": [
-    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
   ]
 }

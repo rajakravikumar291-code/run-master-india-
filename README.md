@@ -1,23 +1,22 @@
-# Run Master India 3D — V4 prototype
+# Run Master India V5 — Railway Runner
 
-## What is included
-- Three.js real-time 3D scene with perspective camera, railway track, rails, sleepers, city blocks, gantries and a procedural runner.
-- Three lanes, lane switching, jump, slide, coins, obstacles, distance, speed progression, best score and coin persistence.
-- Guest player profile stored locally on the device.
-- Google and Email login buttons are UI placeholders. They are NOT live authentication until Firebase is configured.
-- PWA manifest, service worker and app icons.
+This is a browser-based Three.js prototype for mobile web / GitHub Pages.
 
-## Run
-Host the folder on HTTPS (GitHub Pages works). Three.js is loaded from jsDelivr CDN, so the first load requires internet. Do not open index.html directly as a file.
+## V5 features
+- Three parallel railway tracks with sleepers and steel rails.
+- Three playable lanes across the central track area.
+- Procedurally-built blue/cream locomotive obstacles that approach the player from ahead.
+- Player lane switching, jump and slide controls.
+- Coins, barriers, crates, overhead gates, score and locally saved best score/coins.
+- Mobile touch buttons and swipe gestures.
+- PWA manifest and service worker shell cache.
 
-## Enable real Google + Email login (Firebase required)
-1. Create a Firebase project at https://console.firebase.google.com/.
-2. Add a Web app and copy its Firebase config.
-3. Enable Authentication > Sign-in method > Google and Email/Password.
-4. Add your GitHub Pages domain under Authentication > Settings > Authorized domains.
-5. The current build keeps login buttons as honest placeholders; integrate Firebase Auth SDK with your project's config before advertising online account login. Do not publish API secrets or service-account keys in this repository. Firebase web config is public client configuration, but apply authorized-domain restrictions and security rules.
-6. For cross-device score/profile sync, create Firestore and write security rules so each user can read/write only their own document.
+## Important limitations
+- This is an original procedural 3D prototype, not a finished commercial Unity game.
+- The train and runner are built from basic Three.js geometry, not detailed Blender assets.
+- Three.js is loaded from jsDelivr, so an internet connection is required for the 3D engine on first load.
+- Google/email login, online leaderboard, cloud save, ads, and real multiplayer are not implemented.
+- Test on the target Android phone before sharing publicly.
 
-## Notes
-- This is a playable 3D prototype, not a production-scale Subway Surfers clone. Art is procedural and original; no Subway Surfers assets or code are included.
-- Google Play release still requires Android packaging, testing, privacy policy, signing and Play Console compliance.
+## Publish on GitHub Pages
+Upload/replace `index.html`, `manifest.webmanifest`, `sw.js`, and the complete `icons` folder at the repository root. Commit the changes, wait for GitHub Pages, then refresh the game site.
